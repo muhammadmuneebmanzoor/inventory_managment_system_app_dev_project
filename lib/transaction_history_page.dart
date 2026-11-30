@@ -1,37 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_theme.dart';
 
-class SaleTransaction {
-  final String id;
-  final String productName;
-  final double unitPrice;
-  final int quantity;
-  final double totalPrice;
-  final String date;
-  final String time;
-  final String customerName;
-  final String customerContact;
+class TransactionHistoryPage extends StatefulWidget {
+  const TransactionHistoryPage({super.key});
 
-  SaleTransaction({
-    required this.id,
-    required this.productName,
-    required this.unitPrice,
-    required this.quantity,
-    required this.totalPrice,
-    required this.date,
-    required this.time,
-    required this.customerName,
-    required this.customerContact,
-  });
+  @override
+  State<TransactionHistoryPage> createState() => _TransactionHistoryPageState();
 }
 
-class TransactionHistoryPage extends StatelessWidget {
-  const TransactionHistoryPage({
-    super.key,
-    this.transactions = const [],
-  });
+class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
+  late Future<List<Map<String, dynamic>>> _transactionsFuture;
 
-  final List<SaleTransaction> transactions;
+  @override
+  void initState() {
+    super.initState();
+    _transactionsFuture = Supabase.instance.client.from('transactions').select().order('created_at', ascending: false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,46 +24,57 @@ class TransactionHistoryPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Transaction History'),
       ),
-      body: transactions.isEmpty
-          ? const Center(
-        child: Text(
-          'No transactions recorded yet.',
-          style: TextStyle(fontSize: 18, color: AppColors.textMuted),
-        ),
-      )
-          : ListView.builder(
-        padding: const EdgeInsets.all(16.0),
-        itemCount: transactions.length,
-        itemBuilder: (context, index) {
-          final SaleTransaction tx = transactions[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12.0),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppColors.dusk,
-                child: const Icon(Icons.receipt_long, color: AppColors.onPrimary),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _transactionsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          final transactions = snapshot.data ?? [];
+          if (transactions.isEmpty) {
+            return const Center(
+              child: Text(
+                'No transactions recorded yet',
+                style: TextStyle(fontSize: 16, color: AppColors.textMuted),
               ),
-              title: Text(
-                '\$${tx.totalPrice.toStringAsFixed(2)}  •  ${tx.productName} (x${tx.quantity})',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16.0),
+            itemCount: transactions.length,
+            itemBuilder: (context, index) {
+              final item = transactions[index];
+              final title = item['title'] ?? '';
+              final subtitle = item['subtitle'] ?? '';
+              final amount = item['amount'] ?? '';
+              final type = item['type'] ?? 'sale';
+              final isSale = type == 'sale';
+
+              return Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: isSale ? AppColors.sage : AppColors.terracotta,
+                    child: Icon(
+                      isSale ? Icons.arrow_downward : Icons.arrow_upward,
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                  title: Text(title),
+                  subtitle: Text(subtitle),
+                  trailing: Text(
+                    amount,
+                    style: TextStyle(
+                      color: isSale ? AppColors.sage : AppColors.terracotta,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                'Date: ${tx.date}  |  Time: ${tx.time}\nCustomer: ${tx.customerName} (${tx.customerContact})',
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-              isThreeLine: true,
-              trailing: Text(
-                '\$${tx.totalPrice.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: AppColors.terracotta,
-                ),
-              ),
-            ),
+              );
+            },
           );
         },
       ),

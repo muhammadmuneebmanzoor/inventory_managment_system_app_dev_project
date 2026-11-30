@@ -1,93 +1,88 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_theme.dart';
+import 'add_vendor_page.dart';
 
-class Vendor {
-  final String id;
-  final String name;
-  final String company;
-  final String address;
-  final String contact;
-  final File? imageFile;
+class VendorListPage extends StatefulWidget {
+  const VendorListPage({super.key});
 
-  Vendor({
-    required this.id,
-    required this.name,
-    required this.company,
-    required this.address,
-    required this.contact,
-    this.imageFile,
-  });
+  @override
+  State<VendorListPage> createState() => _VendorListPageState();
 }
 
-class VendorListPage extends StatelessWidget {
-  const VendorListPage({
-    super.key,
-    this.vendors = const [],
-    this.onAddVendor,
-  });
+class _VendorListPageState extends State<VendorListPage> {
+  late Future<List<Map<String, dynamic>>> _vendorsFuture;
 
-  final List<Vendor> vendors;
-  final VoidCallback? onAddVendor;
+  @override
+  void initState() {
+    super.initState();
+    _refreshVendors();
+  }
+
+  void _refreshVendors() {
+    setState(() {
+      _vendorsFuture = Supabase.instance.client.from('vendors').select().order('created_at', ascending: false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Vendor List'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_add),
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AddVendorPage()),
+              );
+              _refreshVendors();
+            },
+          ),
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Expanded(
-              child: vendors.isEmpty
-                  ? const Center(
-                child: Text(
-                  'No vendors added yet.',
-                  style: TextStyle(fontSize: 18, color: AppColors.textMuted),
-                ),
-              )
-                  : ListView.builder(
-                itemCount: vendors.length,
-                itemBuilder: (context, index) {
-                  final Vendor vendor = vendors[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12.0),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.ochre,
-                        backgroundImage: vendor.imageFile != null
-                            ? FileImage(vendor.imageFile!)
-                            : null,
-                        child: vendor.imageFile == null
-                            ? const Icon(Icons.person, color: AppColors.onPrimary)
-                            : null,
-                      ),
-                      title: Text(
-                        vendor.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${vendor.company}  \vert{}${vendor.contact}',
-                        style: const TextStyle(color: AppColors.textMuted),
-                      ),
-                    ),
-                  );
-                },
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _vendorsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          final vendors = snapshot.data ?? [];
+          if (vendors.isEmpty) {
+            return const Center(
+              child: Text(
+                'No vendors added yet',
+                style: TextStyle(fontSize: 16, color: AppColors.textMuted),
               ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onAddVendor,
-              icon: const Icon(Icons.person_add),
-              label: const Text('Add Vendor'),
-            ),
-          ],
-        ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16.0),
+            itemCount: vendors.length,
+            itemBuilder: (context, index) {
+              final item = vendors[index];
+              final company = item['company'] ?? '';
+              final name = item['name'] ?? '';
+              final contact = item['contact'] ?? '';
+
+              return Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: AppColors.terracotta,
+                    child: Icon(Icons.business, color: AppColors.onPrimary),
+                  ),
+                  title: Text(company),
+                  subtitle: Text('Contact: $name • $contact'),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

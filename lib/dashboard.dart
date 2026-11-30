@@ -19,106 +19,17 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
 
-  final List<Product> _products = [];
-  final List<SaleTransaction> _transactions = [];
-  final List<Vendor> _vendors = [];
-
-  List<String> get _supplierNames => _vendors.map((v) => v.name).toList();
-
-  Future<void> _openAddProduct() async {
-    final Product? created = await Navigator.push<Product>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AddProductPage(availableSuppliers: _supplierNames),
-      ),
-    );
-    if (created != null) {
-      setState(() {
-        _products.add(created);
-      });
-    }
-  }
-
-  Future<void> _openAddVendor() async {
-    final Vendor? created = await Navigator.push<Vendor>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AddVendorPage(),
-      ),
-    );
-    if (created != null) {
-      setState(() {
-        _vendors.add(created);
-      });
-    }
-  }
-
-  void _recordSale(Product product, SaleTransaction transaction) {
-    setState(() {
-      product.quantity = (product.quantity - transaction.quantity).clamp(0, product.quantity);
-      _transactions.insert(0, transaction);
-    });
-  }
-
-  void _openSaleProduct() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SaleProductPage(
-          products: _products,
-          onSaleCompleted: _recordSale,
-        ),
-      ),
-    );
-  }
-
-  void _openTransactions() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TransactionHistoryPage(transactions: _transactions),
-      ),
-    );
-  }
-
-  void _openSalesReport() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SalesDetailPage(transactions: _transactions),
-      ),
-    );
-  }
-
-  void _openPurchaseDetail() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PurchaseDetailPage(products: _products),
-      ),
-    );
+  void _openPage(Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      _HomeTab(
-        onAddProduct: _openAddProduct,
-        onAddVendor: _openAddVendor,
-        onRecordSale: _openSaleProduct,
-        onOpenTransactions: _openTransactions,
-        onOpenPurchaseDetail: _openPurchaseDetail,
-        onOpenSalesReport: _openSalesReport,
-      ),
-      ProductListPage(
-        products: _products,
-        onAddProduct: _openAddProduct,
-      ),
-      SalesDetailPage(transactions: _transactions),
-      VendorListPage(
-        vendors: _vendors,
-        onAddVendor: _openAddVendor,
-      ),
+      _HomeTab(onOpenPage: _openPage),
+      const ProductListPage(),
+      const SalesDetailPage(),
+      const VendorListPage(),
     ];
 
     return Scaffold(
@@ -214,21 +125,9 @@ class _DashboardPageState extends State<DashboardPage> {
 }
 
 class _HomeTab extends StatelessWidget {
-  const _HomeTab({
-    required this.onAddProduct,
-    required this.onAddVendor,
-    required this.onRecordSale,
-    required this.onOpenTransactions,
-    required this.onOpenPurchaseDetail,
-    required this.onOpenSalesReport,
-  });
+  const _HomeTab({required this.onOpenPage});
 
-  final VoidCallback onAddProduct;
-  final VoidCallback onAddVendor;
-  final VoidCallback onRecordSale;
-  final VoidCallback onOpenTransactions;
-  final VoidCallback onOpenPurchaseDetail;
-  final VoidCallback onOpenSalesReport;
+  final void Function(Widget page) onOpenPage;
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +187,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Record Sale',
                   icon: Icons.point_of_sale,
                   color: AppColors.terracotta,
-                  onTap: onRecordSale,
+                  onTap: () => onOpenPage(const SaleProductPage()),
                 ),
               ),
               const SizedBox(width: 12),
@@ -297,7 +196,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Add Product',
                   icon: Icons.add_box,
                   color: AppColors.oasis,
-                  onTap: onAddProduct,
+                  onTap: () => onOpenPage(const AddProductPage()),
                 ),
               ),
             ],
@@ -310,7 +209,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Add Vendor',
                   icon: Icons.person_add,
                   color: AppColors.ochre,
-                  onTap: onAddVendor,
+                  onTap: () => onOpenPage(const AddVendorPage()),
                 ),
               ),
               const SizedBox(width: 12),
@@ -319,7 +218,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Transactions',
                   icon: Icons.history,
                   color: AppColors.dusk,
-                  onTap: onOpenTransactions,
+                  onTap: () => onOpenPage(const TransactionHistoryPage()),
                 ),
               ),
             ],
@@ -342,7 +241,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Purchase Detail',
                   icon: Icons.receipt_long,
                   color: AppColors.sage,
-                  onTap: onOpenPurchaseDetail,
+                  onTap: () => onOpenPage(const PurchaseDetailPage()),
                 ),
               ),
               const SizedBox(width: 12),
@@ -351,7 +250,7 @@ class _HomeTab extends StatelessWidget {
                   title: 'Sales Report',
                   icon: Icons.bar_chart,
                   color: AppColors.rose,
-                  onTap: onOpenSalesReport,
+                  onTap: () => onOpenPage(const SalesDetailPage()),
                 ),
               ),
             ],

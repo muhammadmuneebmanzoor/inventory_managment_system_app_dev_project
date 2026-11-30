@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_theme.dart';
 import 'dashboard.dart';
 
@@ -11,6 +12,7 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> {
   bool _isLoginMode = true;
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController _emailController = TextEditingController();
@@ -18,49 +20,88 @@ class _AuthPageState extends State<AuthPage> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
-      if (_isLoginMode) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const DashboardPage(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.0, 0.08),
-                    end: Offset.zero,
-                  ).animate(CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic)),
-                  child: child,
+      setState(() => _isLoading = true);
+      try {
+        final client = Supabase.instance.client;
+        final email = _emailController.text.trim();
+        final password = _passwordController.text.trim();
+
+        if (_isLoginMode) {
+          final AuthResponse response = await client.auth.signInWithPassword(
+            email: email,
+            password: password,
+          );
+          if (response.user != null && mounted) {
+            Navigator.pushReplacement(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => const DashboardPage(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0.0, 0.08),
+                        end: Offset.zero,
+                      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic)),
+                      child: child,
+                    ),
+                  );
+                },
+                transitionDuration: const Duration(milliseconds: 700),
+              ),
+            );
+          }
+        } else {
+          final fullName = _nameController.text.trim();
+          final phone = _phoneController.text.trim();
+
+          final AuthResponse response = await client.auth.signUp(
+            email: email,
+            password: password,
+            data: {
+              'full_name': fullName,
+              'phone': phone,
+            },
+          );
+
+          if (mounted) {
+            if (response.user != null) {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Success'),
+                  content: const Text('Account created successfully! Please sign in.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        setState(() {
+                          _isLoginMode = true;
+                          _formKey.currentState?.reset();
+                          _passwordController.clear();
+                        });
+                      },
+                      child: const Text('OK'),
+                    ),
+                  ],
                 ),
               );
-            },
-            transitionDuration: const Duration(milliseconds: 700),
-          ),
-        );
-      } else {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Success'),
-            content: const Text('Account created successfully! Please log in.'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  setState(() {
-                    _isLoginMode = true;
-                    _formKey.currentState?.reset();
-                    _passwordController.clear();
-                  });
-                },
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
+            }
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Auth Error: ${e.toString()}')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isLoading = false);
+        }
       }
     }
   }
@@ -181,8 +222,10 @@ class _AuthPageState extends State<AuthPage> {
                           ),
                           const SizedBox(height: 24),
                           ElevatedButton(
-                            onPressed: _submit,
-                            child: Text(_isLoginMode ? 'Sign In' : 'Sign Up'),
+                            onPressed: _isLoading ? null : _submit,
+                            child: _isLoading
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : Text(_isLoginMode ? 'Sign In' : 'Sign Up'),
                           ),
                           const SizedBox(height: 12),
                           TextButton(
