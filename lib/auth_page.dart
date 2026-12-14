@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'app_theme.dart';
 import 'dashboard.dart';
 
@@ -37,19 +39,27 @@ class _AuthPageState extends State<AuthPage> {
             Navigator.pushReplacement(
               context,
               PageRouteBuilder(
-                pageBuilder: (context, animation, secondaryAnimation) => const DashboardPage(),
-                transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.0, 0.08),
-                        end: Offset.zero,
-                      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic)),
-                      child: child,
-                    ),
-                  );
-                },
+                pageBuilder: (context, animation, secondaryAnimation) =>
+                    const DashboardPage(),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position:
+                              Tween<Offset>(
+                                begin: const Offset(0.0, 0.08),
+                                end: Offset.zero,
+                              ).animate(
+                                CurvedAnimation(
+                                  parent: animation,
+                                  curve: Curves.easeInOutCubic,
+                                ),
+                              ),
+                          child: child,
+                        ),
+                      );
+                    },
                 transitionDuration: const Duration(milliseconds: 700),
               ),
             );
@@ -61,10 +71,7 @@ class _AuthPageState extends State<AuthPage> {
           final AuthResponse response = await client.auth.signUp(
             email: email,
             password: password,
-            data: {
-              'full_name': fullName,
-              'phone': phone,
-            },
+            data: {'full_name': fullName, 'phone': phone},
           );
 
           if (mounted && response.user != null) {
@@ -72,7 +79,9 @@ class _AuthPageState extends State<AuthPage> {
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('Success'),
-                content: const Text('Account created! Please check your email and click the confirmation link to sign in.'),
+                content: const Text(
+                  'Account created! Please check your email and click the confirmation link to sign in.',
+                ),
                 actions: [
                   TextButton(
                     onPressed: () {
@@ -140,9 +149,13 @@ class _AuthPageState extends State<AuthPage> {
                     key: _formKey,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 400),
-                      transitionBuilder: (Widget child, Animation<double> animation) {
-                        return FadeTransition(opacity: animation, child: child);
-                      },
+                      transitionBuilder:
+                          (Widget child, Animation<double> animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            );
+                          },
                       child: Column(
                         key: ValueKey<bool>(_isLoginMode),
                         mainAxisSize: MainAxisSize.min,
@@ -173,7 +186,9 @@ class _AuthPageState extends State<AuthPage> {
                               decoration: const InputDecoration(
                                 labelText: 'Full Name',
                               ),
-                              validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
@@ -182,10 +197,18 @@ class _AuthPageState extends State<AuthPage> {
                               decoration: const InputDecoration(
                                 labelText: 'Phone Number',
                               ),
-                              keyboardType: TextInputType.phone,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
                               validator: (v) {
-                                if (v == null || v.trim().isEmpty) return 'Required';
-                                if (v.trim().length < 10) return 'Enter a valid phone number';
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Required';
+                                }
+                                if (RegExp(r'[^0-9]').hasMatch(v) ||
+                                    v.trim().length < 10) {
+                                  return 'Enter a valid phone number';
+                                }
                                 return null;
                               },
                             ),
@@ -222,7 +245,14 @@ class _AuthPageState extends State<AuthPage> {
                           ElevatedButton(
                             onPressed: _isLoading ? null : _submit,
                             child: _isLoading
-                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
                                 : Text(_isLoginMode ? 'Sign In' : 'Sign Up'),
                           ),
                           const SizedBox(height: 12),
