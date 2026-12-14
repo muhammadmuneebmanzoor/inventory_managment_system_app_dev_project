@@ -7,8 +7,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://wvzayamyjevjphsjpzxo.supabase.co',
-    publishableKey: 'sb_publishable_X8hdndt9-POk59EI_2nxtw_I3O4v4oZ',
+    url: 'https://axgildtwdtxqxulwdwea.supabase.co',
+    publishableKey: 'sb_publishable_EXQGXD1hdGVODmfPFCcUqQ_-l5fRXxC',
   );
 
   runApp(const MKInventoryApp());

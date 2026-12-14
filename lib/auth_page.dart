@@ -67,29 +67,27 @@ class _AuthPageState extends State<AuthPage> {
             },
           );
 
-          if (mounted) {
-            if (response.user != null) {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Success'),
-                  content: const Text('Account created successfully! Please sign in.'),
-                  actions: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        setState(() {
-                          _isLoginMode = true;
-                          _formKey.currentState?.reset();
-                          _passwordController.clear();
-                        });
-                      },
-                      child: const Text('OK'),
-                    ),
-                  ],
-                ),
-              );
-            }
+          if (mounted && response.user != null) {
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Success'),
+                content: const Text('Account created! Please check your email and click the confirmation link to sign in.'),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      setState(() {
+                        _isLoginMode = true;
+                        _formKey.currentState?.reset();
+                        _passwordController.clear();
+                      });
+                    },
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
+            );
           }
         }
       } catch (e) {
